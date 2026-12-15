@@ -63,6 +63,19 @@ bool stage(const std::string& mirrorRoot, const GameLayout& layout,
             std::ofstream mark(live / ".da-owned");
             if (!mark) return false;
         }
+        // Keep enough capacity for the new copy while the previous tree remains live.
+        const auto capacity = fs::space(root).available;
+        std::uintmax_t remaining = capacity;
+        for (const auto& file : files) {
+            if (!is_loose(PathRelativeToRoot(file.path, layout.gameRoot)) || file.size < 0)
+                continue;
+            const auto bytes = static_cast<std::uintmax_t>(file.size);
+            if (bytes > remaining) {
+                __android_log_write(ANDROID_LOG_ERROR, LogTag, "Insufficient private storage for loose gamedata");
+                return false;
+            }
+            remaining -= bytes;
+        }
         fs::create_directory(incoming);
         { std::ofstream mark(incoming / ".da-owned"); if (!mark) return false; }
         fs::copy_file(live / "android_smoke.txt", incoming / "android_smoke.txt");
