@@ -26,8 +26,11 @@ try {
         if (!$?) { throw 'Submodule patches failed.' }
     }
     $sdk = Join-Path (Split-Path -Parent $engine) '.toolchains/android-sdk'
-    if (Test-Path $sdk) { $env:ANDROID_SDK_ROOT = (Resolve-Path $sdk).Path }
-    & './android/gradlew.bat' -p android :app:assembleDebug
+    if (Test-Path $sdk) {
+        $env:ANDROID_SDK_ROOT = (Resolve-Path $sdk).Path
+        $env:ANDROID_HOME = $env:ANDROID_SDK_ROOT
+    }
+    & './android/gradlew.bat' -p android :app:assembleDebug --stacktrace --no-daemon
     if ($LASTEXITCODE -ne 0) { throw 'Gradle build failed.' }
     $apk = Join-Path $engine 'android/app/build/outputs/apk/debug/app-debug.apk'
     if (!(Test-Path $apk)) { throw 'Expected APK missing.' }
@@ -37,6 +40,8 @@ try {
         $version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
         $named = Join-Path $out "DeadAir-Android-$version-runtime-debug.apk"
         Copy-Item $apk $named -Force
+        & python (Join-Path $root 'tools/verify_apk.py') $named --out (Join-Path $out 'apk-validation.json')
+        if ($LASTEXITCODE -ne 0) { throw 'APK packaging verification failed.' }
         Write-Output "Experimental runtime APK (not gameplay-validated): $named"
     } else { Write-Output "Upstream platform validation APK only: $apk" }
 } finally {
