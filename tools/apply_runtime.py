@@ -50,12 +50,28 @@ def patch_host(text):
             const auto relative = LowerName(PathRelativeToRoot(file.path, layout.gameRoot));
             return relative.rfind("gamedata/", 0) == 0;
         });''')
+    text = replace_once(text, '? SynthesizeFsgame(GameFlavor::ShadowOfChernobyl) : layout.fsgameContent;',
+        '? SynthesizeFsgame(GameFlavor::CallOfPripyat) : layout.fsgameContent;')
+    text = patch_retail_start(text)
     return text
+
+def patch_retail_start(text):
+    text = replace_once(text, '    if (archiveMirror.size() == 1)\n    {\n        __android_log_write(ANDROID_LOG_WARN, LogTag,\n            "Only one archive found; treating it as an incomplete installation");\n    }', '''    if (!hasArchives)
+    {
+        __android_log_write(ANDROID_LOG_ERROR, LogTag,
+            "Dead Air: no usable retail resources; refusing diagnostic fallback");
+        Core._destroy();
+        SDL_Quit();
+        return 23;
+    }''')
+    return replace_once(text, '        return application.Run();', '''        const int result = application.Run();
+        __android_log_print(ANDROID_LOG_INFO, LogTag, "Dead Air engine exit code: %d", result);
+        return result;''')
 
 def patch_gradle(text):
     text = replace_once(text, "applicationId 'org.openxray.android'", "applicationId 'org.deadair.android.runtime'")
-    text = replace_once(text, "versionCode 8", "versionCode 11")
-    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.6.0-dev'")
+    text = replace_once(text, "versionCode 8", "versionCode 12")
+    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.6.1-dev'")
 
 def patch_manifest(text):
     return replace_once(text, 'android:name=".LauncherActivity"', 'android:name=".DeadAirLauncherActivity"')

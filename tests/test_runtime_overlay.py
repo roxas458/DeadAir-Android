@@ -15,6 +15,25 @@ class OverlayTests(unittest.TestCase):
                 runtime.replace_once(text, "x", "y")
     def test_application_id(self):
         self.assertIn("org.deadair.android.runtime", runtime.patch_gradle("applicationId 'org.openxray.android'\nversionCode 8\nversionName '0.8.0-alpha.1'"))
+    def test_retail_start_requires_resources(self):
+        source = '''    if (archiveMirror.size() == 1)
+    {
+        __android_log_write(ANDROID_LOG_WARN, LogTag,
+            "Only one archive found; treating it as an incomplete installation");
+    }
+        return application.Run();'''
+        result = runtime.patch_retail_start(source)
+        self.assertIn("if (!hasArchives)", result)
+        self.assertIn("return 23;", result)
+        self.assertIn("Dead Air engine exit code", result)
+        with self.assertRaises(ValueError):
+            runtime.patch_retail_start("unexpected source")
+    def test_version_consistency(self):
+        version = (runtime.ROOT / "VERSION").read_text().strip()
+        gradle = runtime.patch_gradle("applicationId 'org.openxray.android'\nversionCode 8\nversionName '0.8.0-alpha.1'")
+        self.assertIn("versionName '" + version + "-dev'", gradle)
+        self.assertIn(version + " DEV", (runtime.ROOT / "overlays/DeadAirLauncherActivity.java").read_text(encoding="utf-8"))
+        self.assertIn("DeadAir-Android-" + version + "-runtime-debug.apk", (runtime.ROOT / ".github/workflows/android-arm64.yml").read_text())
     def test_manifest(self):
         self.assertIn(".DeadAirLauncherActivity", runtime.patch_manifest('android:name=".LauncherActivity"'))
     def test_app_label(self):

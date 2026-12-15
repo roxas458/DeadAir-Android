@@ -2,7 +2,7 @@
 
 Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
-**Development milestone: 0.6.0 — First Experimental Android Build & Native Runtime Validation (native build passed; device validation pending).**
+**Development milestone: 0.6.1 — First In-Game Validation & Runtime Stability (build and device validation pending).**
 
 ## Goals
 
@@ -12,7 +12,7 @@ Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
 ## Current status
 
-A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. A separate runtime launcher, loose-data space checks, Vulkan normalization safeguards and A-Life registration/data audit tools are included. An initial A-Life invalid-spawn compatibility patch, data layout validation, touch normalization and ARM64/Vulkan launcher checks are included. The first native ARM64 build succeeded in [GitHub Actions run 49618302433](https://github.com/roxas458/DeadAir-Android/actions/runs/49618302433). All 16 overlay regression tests passed, and the 121,051,693-byte runtime APK passed its AArch64 library packaging checks. The binary was not uploaded because redistribution clearance has not been recorded. Device startup and gameplay still require independent validation. Full Dead Air-specific xrGame integration and original shader conversion are still pending. No playable APK is claimed.
+A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. A separate runtime launcher, loose-data space checks, Vulkan normalization safeguards and A-Life registration/data audit tools are included. An initial A-Life invalid-spawn compatibility patch, data layout validation, touch normalization and ARM64/Vulkan launcher checks are included. Version 0.6.1 rejects the diagnostic fallback when retail resources are unavailable, corrects the fallback filesystem flavor, records the engine exit code, and expands device crash diagnostics. The first 0.6.0 native ARM64 build succeeded in [GitHub Actions run 49618302433](https://github.com/roxas458/DeadAir-Android/actions/runs/49618302433). All 16 overlay regression tests passed, and the 121,051,693-byte runtime APK passed its AArch64 library packaging checks. The binary was not uploaded because redistribution clearance has not been recorded. Device startup and gameplay still require independent validation. Full Dead Air-specific xrGame integration and original shader conversion are still pending. No playable APK is claimed.
 
 ## Development
 

@@ -74,7 +74,7 @@ public final class DeadAirLauncherActivity extends Activity {
         TextView title = label("DEAD AIR", 36, 0xffe6e2d4);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         layout.addView(title);
-        layout.addView(label("ANDROID  /  0.6.0 DEV", 13, 0xffb6a36d));
+        layout.addView(label("ANDROID  /  0.6.1 DEV", 13, 0xffb6a36d));
         layout.addView(label("Игровые ресурсы Dead Air 0.98b", 18, 0xffe6e2d4));
         deviceStatus = label("", 13, 0xffb6a36d);
         layout.addView(deviceStatus);
@@ -112,7 +112,13 @@ public final class DeadAirLauncherActivity extends Activity {
             i.putExtra(OpenXRayActivity.EXTRA_RENDER_SCALE, s);
             i.putExtra(OpenXRayActivity.EXTRA_VIEW_DISTANCE, d);
             i.putExtra(OpenXRayActivity.EXTRA_ENGINE_ARGUMENTS, "");
-            startActivity(i);
+            try {
+                android.util.Log.i("DeadAirLauncher", "Starting native runtime; scale=" + s + "; distance=" + d);
+                startActivity(i);
+            } catch (RuntimeException e) {
+                android.util.Log.e("DeadAirLauncher", "Unable to start engine activity", e);
+                Toast.makeText(this, "Не удалось запустить движок. Проверьте журнал.", Toast.LENGTH_LONG).show();
+            }
         });
         layout.addView(start);
         layout.addView(label("Экспериментальная сборка. Требуются оригинальные игровые файлы. Совместимость кампании не подтверждена.", 13, 0xffb8b8ac));

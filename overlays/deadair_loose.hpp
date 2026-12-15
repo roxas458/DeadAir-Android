@@ -43,13 +43,13 @@ bool stage(const std::string& mirrorRoot, const GameLayout& layout,
             return fs::is_directory(fs::symlink_status(p)) &&
                 fs::is_regular_file(fs::symlink_status(p / ".da-owned"));
         };
-        if (fs::exists(backup)) {
+        if (fs::symlink_status(backup).type() != fs::file_type::not_found) {
             if (!owned(backup)) return false;
             if (!fs::exists(live)) fs::rename(backup, live);
             else if (owned(live)) fs::remove_all(backup);
             else return false;
         }
-        if (fs::exists(incoming)) {
+        if (fs::symlink_status(incoming).type() != fs::file_type::not_found) {
             if (!owned(incoming)) return false;
             fs::remove_all(incoming);
         }
@@ -95,7 +95,11 @@ bool stage(const std::string& mirrorRoot, const GameLayout& layout,
             if (key.empty() || key == ".da-owned" || key == "android_smoke.txt" ||
                 !seen.insert(key).second) return false;
             fs::create_directories(target.parent_path());
-            if (!copy_file(file, target)) return false;
+            if (!copy_file(file, target)) {
+                __android_log_print(ANDROID_LOG_ERROR, LogTag,
+                    "Dead Air loose resource copy failed after %zu successful files", count);
+                return false;
+            }
             ++count;
         }
         fs::rename(live, backup);
