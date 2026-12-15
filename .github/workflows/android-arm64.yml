@@ -1,0 +1,63 @@
+name: Experimental Android ARM64
+on:
+  workflow_dispatch:
+    inputs:
+      upload_apk:
+        description: "Upload APK only after reviewing redistribution permissions"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-arm64.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure Git for Windows
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+      - name: Run overlay tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Fetch pinned Android engine (no game assets)
+        run: python tools/prepare_engine.py --platform-only --accept-upstream-terms
+      - name: Compile ARM64 native runtime and verify APK
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          & ./tools/build_platform.ps1 -Runtime -Bootstrap 2>&1 | Tee-Object -FilePath build/android-build.log
+          if (!$? -or $LASTEXITCODE -ne 0) { throw "Native build failed" }
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-ARM64-diagnostics
+          path: |
+            build/android-build.log
+            build/apk-validation.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload experimental APK after clearance
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.upload_apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeadAir-Android-0.6.0-ARM64
+          path: build/DeadAir-Android-0.6.0-runtime-debug.apk
+          if-no-files-found: error
+          retention-days: 7
