@@ -1,9 +1,11 @@
 /.upstream-audit/
+/.upstream-work/
 /android/.gradle/
 /android/local.properties
 **/build/
 **/.cxx/
 **/.idea/
+__pycache__/
 *.apk
 *.aab
 *.keystore
