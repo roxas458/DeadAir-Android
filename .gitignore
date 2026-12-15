@@ -1,0 +1,9 @@
+/.upstream-audit/
+/android/.gradle/
+/android/local.properties
+**/build/
+**/.cxx/
+**/.idea/
+*.apk
+*.aab
+*.keystore
