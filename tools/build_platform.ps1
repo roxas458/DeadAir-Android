@@ -1,5 +1,5 @@
-# Explicit manual build of the upstream platform baseline, not Dead Air.
-param([switch]$Bootstrap)
+# Explicit manual build of the upstream baseline or the local Dead Air overlay.
+param([switch]$Bootstrap, [switch]$Runtime)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $engine = Join-Path $root '.upstream-work/android'
@@ -10,6 +10,12 @@ $lock = Get-Content (Join-Path $root 'upstreams.lock.json') -Raw | ConvertFrom-J
 $expected = ($lock.projects | Where-Object id -eq 'android').revision
 $actual = git -C $engine rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw 'Platform revision mismatch.' }
+if ($Runtime) {
+    & python (Join-Path $root 'tools/apply_runtime.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Runtime overlay failed.' }
+} elseif (Test-Path (Join-Path $engine 'android/app/src/main/cpp/deadair_loose.hpp')) {
+    throw 'Runtime overlay is present; specify -Runtime or use a clean platform checkout.'
+}
 Push-Location $engine
 try {
     if ($Bootstrap) {
@@ -25,7 +31,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Gradle build failed.' }
     $apk = Join-Path $engine 'android/app/build/outputs/apk/debug/app-debug.apk'
     if (!(Test-Path $apk)) { throw 'Expected APK missing.' }
-    Write-Output "Upstream platform validation APK only: $apk"
+    if ($Runtime) {
+        $out = Join-Path $root 'build'
+        New-Item -ItemType Directory -Force $out | Out-Null
+        $named = Join-Path $out 'DeadAir-Android-0.3.0-runtime-debug.apk'
+        Copy-Item $apk $named -Force
+        Write-Output "Experimental runtime APK (not gameplay-validated): $named"
+    } else { Write-Output "Upstream platform validation APK only: $apk" }
 } finally {
     Pop-Location
 }
