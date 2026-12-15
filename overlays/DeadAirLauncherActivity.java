@@ -18,6 +18,7 @@ public final class DeadAirLauncherActivity extends Activity {
     private SharedPreferences prefs;
     private TextView folder;
     private Button start;
+    private TextView deviceStatus;
     private Spinner scale, distance;
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -53,7 +54,12 @@ public final class DeadAirLauncherActivity extends Activity {
         String value = prefs.getString("tree", "");
         boolean ready = readable(value);
         folder.setText(ready ? Uri.parse(value).getLastPathSegment() : "Каталог не выбран");
-        start.setEnabled(ready);
+        boolean vulkan = getPackageManager().hasSystemFeature(
+            android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL);
+        boolean arm64 = java.util.Arrays.asList(android.os.Build.SUPPORTED_ABIS).contains("arm64-v8a");
+        deviceStatus.setText((arm64 ? "ARM64" : "ARM64 не поддерживается") +
+            "  /  " + (vulkan ? "Vulkan доступен" : "Vulkan не обнаружен"));
+        start.setEnabled(ready && arm64 && vulkan);
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -68,13 +74,16 @@ public final class DeadAirLauncherActivity extends Activity {
         TextView title = label("DEAD AIR", 36, 0xffe6e2d4);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         layout.addView(title);
-        layout.addView(label("ANDROID  /  0.4.0 DEV", 13, 0xffb6a36d));
+        layout.addView(label("ANDROID  /  0.5.0 DEV", 13, 0xffb6a36d));
         layout.addView(label("Игровые ресурсы Dead Air 0.98b", 18, 0xffe6e2d4));
+        deviceStatus = label("", 13, 0xffb6a36d);
+        layout.addView(deviceStatus);
         folder = label("", 14, 0xffb8b8ac);
         folder.setTextIsSelectable(true);
         layout.addView(folder);
         Button pick = new Button(this);
         pick.setText("Выбрать папку игры");
+        pick.setAllCaps(false);
         pick.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
@@ -85,7 +94,11 @@ public final class DeadAirLauncherActivity extends Activity {
         scale = choice(layout, "Разрешение рендера", SCALES, prefs.getInt("scale", 67));
         distance = choice(layout, "Дальность прорисовки", DISTANCES, prefs.getInt("distance", 80));
         start = new Button(this);
-        start.setText("Запустить экспериментальный движок");
+        start.setText("Запустить Dead Air");
+        start.setAllCaps(false);
+        start.setMinHeight(dp(56));
+        start.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff9b8654));
+        start.setTextColor(0xff171916);
         start.setOnClickListener(v -> {
             String tree = prefs.getString("tree", "");
             if (!readable(tree)) { refresh(); return; }
@@ -105,6 +118,7 @@ public final class DeadAirLauncherActivity extends Activity {
         layout.addView(label("Экспериментальная сборка. Требуются оригинальные игровые файлы. Совместимость кампании не подтверждена.", 13, 0xffb8b8ac));
         Button about = new Button(this);
         about.setText("О проекте и лицензиях");
+        about.setAllCaps(false);
         about.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
             .setTitle("Dead Air Android")
             .setMessage("Неофициальная адаптация.\n\nGSC Game World — X-Ray и S.T.A.L.K.E.R.\nDead Air team — оригинальный мод.\nOpenXRay contributors и OpenXRdroid16 (rolipayr15 / BardOwOeSaLo) — основа движка и Android-порта.\n\nПолные уведомления и лицензии сохраняются в исходниках и документации проекта.")
