@@ -1,16 +1,8 @@
 # Upstream integration audit
 
-## Preliminary findings
+The platform baseline is OpenXRdroid16, with its native SDL2/ARM64/SAF/Vulkan host. Dead Air x64 and Refined are mod-specific references. Exact revisions are recorded in upstreams.lock.json; no source snapshots are redistributed. See tools/prepare_engine.py and tools/compare_engine.py.
 
-OpenXRdroid16 already describes ARM64, SDL, Storage Access Framework, OpenAL Soft and an incremental Vulkan renderer. Its README explicitly states that campaign completion is not yet possible. Dead Air x64 and Refined are candidates for the mod-specific runtime. Refined has its own engine changes; do not combine entire divergent engines indiscriminately.
-
-## Integration strategy
-
-Select the Android-capable OpenXRay tree as a platform reference; evaluate Dead Air-specific changes as a separate patch series. Final engine baseline remains undecided pending source and ABI comparison.
-
-Audit before copying code: exact upstream commit, license and provenance, submodules, build dependencies, platform assumptions, differences in game records and scripting, and whether redistribution is permitted. Preserve notices in imported files. Use the local audit script to fetch reference trees outside tracked source directories; this is not integration.
-
-## Windows porting checklist (pending source scan)
+## Windows porting checklist
 
 | Area | Inspect | Android direction |
 | --- | --- | --- |
@@ -24,4 +16,4 @@ Audit before copying code: exact upstream commit, license and provenance, submod
 | Scripting | Lua ABI, DLL loading | Android ARM64 build |
 | Data | archives, fs configuration | original local data, no asset redistribution |
 
-Acceptance: actual source inventory, reviewed notices, pinned revisions, compilable Android targets, and runtime validation. None of those latter milestones is claimed by the initial scaffold.
+Initial review of actual CMake files confirms the Android baseline already has native engine and external library targets; Dead Air x64 also has Windows-specific MinGW image-base flags that must not be inherited on Android. Full file-level review, redistribution clearance, patch integration and runtime validation remain pending.
