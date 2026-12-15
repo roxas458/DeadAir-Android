@@ -2,7 +2,7 @@
 
 Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
-**Development milestone: 0.3.0 — Native Dead Air Runtime Integration & Vulkan Foundation (experimental, unbuilt).**
+**Development milestone: 0.4.0 — Advanced Dead Air Compatibility & Native Rendering (experimental, unbuilt).**
 
 ## Goals
 
@@ -12,11 +12,11 @@ Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
 ## Current status
 
-A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. The integration scripts have been committed; the upstream source checkout, overlay application, Android compilation and gameplay verification have not been performed here. Dead Air-specific xrGame changes and original shader conversion are still pending. No playable APK is claimed.
+A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. A separate runtime launcher, loose-data space checks, Vulkan normalization safeguards and A-Life registration/data audit tools are included. The integration scripts have been committed; the upstream source checkout, overlay application, Android compilation and gameplay verification have not been performed here. Dead Air-specific xrGame changes and original shader conversion are still pending. No playable APK is claimed.
 
 ## Development
 
-See [runtime overlay](docs/RUNTIME.md), [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [compatibility notes](docs/COMPATIBILITY.md), [runtime overlay](docs/RUNTIME.md), [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Attribution
 
