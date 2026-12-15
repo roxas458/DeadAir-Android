@@ -147,7 +147,15 @@ def main():
     if launcher.exists() and launcher.read_text(encoding="utf-8") != desired:
         raise RuntimeError(f"Local modifications conflict: {launcher}")
     writes.append((launcher, desired))
+    # The pinned platform has minilua but omits the native buildvm project.
+    # Supply our own host-only target without replacing LuaJIT source code.
+    buildvm = ENGINE / "Externals/LuaJIT-proj/HostBuildTools/buildvm/CMakeLists.txt"
+    desired = (ROOT / "overlays/luajit-buildvm/CMakeLists.txt").read_text(encoding="utf-8")
+    if buildvm.exists() and buildvm.read_text(encoding="utf-8") != desired:
+        raise RuntimeError(f"Local modifications conflict: {buildvm}")
+    writes.append((buildvm, desired))
     for dest, data in writes:
+        dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(data, encoding="utf-8", newline="\n")
     print("Dead Air local runtime overlay applied; no build started.")
 
