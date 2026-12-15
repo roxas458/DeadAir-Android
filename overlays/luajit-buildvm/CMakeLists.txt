@@ -9,8 +9,8 @@ if(NOT EXISTS "${BUILDVM_ARCH}")
     message(FATAL_ERROR "Generated buildvm_arch.h missing: ${BUILDVM_ARCH}")
 endif()
 get_filename_component(BUILDVM_ARCH_DIR "${BUILDVM_ARCH}" DIRECTORY)
-separate_arguments(HOST_ACFLAGS NATIVE_COMMAND "${HOST_ACFLAGS}")
-separate_arguments(HOST_ALDFLAGS NATIVE_COMMAND "${HOST_ALDFLAGS}")
+separate_arguments(HOST_ACFLAGS)
+separate_arguments(HOST_ALDFLAGS)
 add_executable(buildvm
     "${LUAJIT_DIR}/host/buildvm.c"
     "${LUAJIT_DIR}/host/buildvm_asm.c"
