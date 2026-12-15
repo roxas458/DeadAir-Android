@@ -7,6 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / ".upstream-work/android"
 HOST = Path("android/app/src/main/cpp/android_main.cpp")
 GRADLE = Path("android/app/build.gradle")
+MANIFEST = Path("android/app/src/main/AndroidManifest.xml")
+STRINGS = Path("android/app/src/main/res/values/strings.xml")
+SHADER = HOST.parent / "shaders/world.frag"
+LAUNCHER = Path("android/app/src/main/java/org/openxray/android/DeadAirLauncherActivity.java")
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -31,7 +35,33 @@ def patch_host(text):
     return text
 
 def patch_gradle(text):
-    return replace_once(text, "applicationId 'org.openxray.android'", "applicationId 'org.deadair.android.runtime'")
+    text = replace_once(text, "applicationId 'org.openxray.android'", "applicationId 'org.deadair.android.runtime'")
+    text = replace_once(text, "versionCode 8", "versionCode 9")
+    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.4.0-dev'")
+
+def patch_manifest(text):
+    return replace_once(text, 'android:name=".LauncherActivity"', 'android:name=".DeadAirLauncherActivity"')
+
+def patch_strings(text):
+    return replace_once(text, '<string name="app_name">OpenXRdroid16</string>', '<string name="app_name">Dead Air Android</string>')
+
+def patch_shader(text):
+    text = replace_once(text, "void main()", """vec3 daSafeNormal(vec3 v, vec3 fallback)
+{
+    float lengthSquared = dot(v, v);
+    return (lengthSquared > 1e-12 && lengthSquared < 1e20)
+        ? v * inversesqrt(lengthSquared) : fallback;
+}
+
+void main()""")
+    text = replace_once(text, "normalize(vertexNormal)", "daSafeNormal(vertexNormal, vec3(0.0, 1.0, 0.0))")
+    old = """normalize(vec3(constants.ambientAndSunDirectionX.a,
+            constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a))"""
+    if text.count(old) != 2:
+        raise ValueError("Unexpected upstream sun-direction shader")
+    return text.replace(old, """daSafeNormal(vec3(constants.ambientAndSunDirectionX.a,
+            constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a), vec3(0.0, -1.0, 0.0))""")
+
 
 def original(path, revision):
     return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8")
@@ -42,7 +72,8 @@ def main():
     head = subprocess.check_output(["git", "-C", str(ENGINE), "rev-parse", "HEAD"], text=True).strip()
     if head != rev:
         raise RuntimeError("Unexpected upstream HEAD")
-    modifications = [(HOST, patch_host), (GRADLE, patch_gradle)]
+    modifications = [(HOST, patch_host), (GRADLE, patch_gradle), (MANIFEST, patch_manifest),
+                     (STRINGS, patch_strings), (SHADER, patch_shader)]
     writes = []
     for path, patch in modifications:
         base = original(path, rev)
@@ -56,6 +87,11 @@ def main():
     if header.exists() and header.read_text(encoding="utf-8") != desired:
         raise RuntimeError(f"Local modifications conflict: {header}")
     writes.append((header, desired))
+    launcher = ENGINE / LAUNCHER
+    desired = (ROOT / "overlays/DeadAirLauncherActivity.java").read_text(encoding="utf-8")
+    if launcher.exists() and launcher.read_text(encoding="utf-8") != desired:
+        raise RuntimeError(f"Local modifications conflict: {launcher}")
+    writes.append((launcher, desired))
     for dest, data in writes:
         dest.write_text(data, encoding="utf-8", newline="\n")
     print("Dead Air local runtime overlay applied; no build started.")
