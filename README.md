@@ -2,7 +2,7 @@
 
 Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
-**Development milestone: 0.1.0 — Native Engine Foundation & Upstream Integration (in progress).**
+**Development milestone: 0.2.0 — Native X-Ray Source Integration & Android Portability (in progress).**
 
 ## Goals
 
@@ -12,11 +12,11 @@ Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
 ## Current status
 
-The initial Android/CMake foundation is being prepared. Upstream engine code has not yet been integrated; the native probe is not a game engine. No playable APK or successful Android build is claimed.
+Pinned Android X-Ray platform and Dead Air reference revisions are recorded in [upstreams.lock.json](upstreams.lock.json). Local preparation, source comparison and a manual upstream platform build entry point are available. The project includes independent data-layout diagnostics and an Android JNI probe. The Dead Air-specific engine merge has not happened; no playable APK or successful Android build is claimed.
 
 ## Development
 
-See [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Attribution
 
