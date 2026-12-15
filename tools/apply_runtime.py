@@ -50,8 +50,8 @@ def patch_host(text):
 
 def patch_gradle(text):
     text = replace_once(text, "applicationId 'org.openxray.android'", "applicationId 'org.deadair.android.runtime'")
-    text = replace_once(text, "versionCode 8", "versionCode 10")
-    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.5.0-dev'")
+    text = replace_once(text, "versionCode 8", "versionCode 11")
+    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.6.0-dev'")
 
 def patch_manifest(text):
     return replace_once(text, 'android:name=".LauncherActivity"', 'android:name=".DeadAirLauncherActivity"')
@@ -119,7 +119,7 @@ def patch_touch(text):
 
 
 def original(path, revision):
-    return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8")
+    return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8").replace("\r\n", "\n")
 
 def main():
     lock = json.loads((ROOT / "upstreams.lock.json").read_text())
