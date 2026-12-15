@@ -12,7 +12,7 @@ python -m unittest discover -s tests -p "test_*.py"
 powershell -File tools/build_platform.ps1 -Runtime -Bootstrap
 ```
 
-Preparation fetches three locked sources into ignored .upstream-work/ and recursively initializes the Android baseline submodules. Comparison produces a local JSON report. The optional explicit build applies the local runtime overlay, bootstraps the upstream SDK and applies its compatibility patches before Gradle. Upstream contract: JDK 17, Gradle 8.13, SDK 36, NDK r29, CMake 4.1.2. Expected runtime output: build/DeadAir-Android-0.4.0-runtime-debug.apk. It is not a validated Dead Air game build. Use a clean checkout for baseline-only builds without -Runtime. For migration from 0.3.0 preserve local changes separately and prepare a fresh pinned checkout; the patcher rejects conflicting files.
+Preparation fetches three locked sources into ignored .upstream-work/ and recursively initializes the Android baseline submodules. Comparison produces a local JSON report. The optional explicit build applies the local runtime overlay, bootstraps the upstream SDK and applies its compatibility patches before Gradle. Upstream contract: JDK 17, Gradle 8.13, SDK 36, NDK r29, CMake 4.1.2. Expected runtime output: build/DeadAir-Android-0.5.0-runtime-debug.apk. It is not a validated Dead Air game build. Use a clean checkout for baseline-only builds without -Runtime. For migration from earlier overlays preserve local changes separately and prepare a fresh pinned checkout; the patcher rejects conflicting files.
 
 ## Independent diagnostic app
 
