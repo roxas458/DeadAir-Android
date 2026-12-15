@@ -2,7 +2,7 @@
 
 Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
-**Development milestone: 0.5.0 — Advanced Engine Compatibility & Experimental Build Preparation (experimental, unbuilt).**
+**Development milestone: 0.6.0 — First Experimental Android Build & Native Runtime Validation (validation pending).**
 
 ## Goals
 
@@ -12,11 +12,11 @@ Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
 ## Current status
 
-A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. A separate runtime launcher, loose-data space checks, Vulkan normalization safeguards and A-Life registration/data audit tools are included. An initial A-Life invalid-spawn compatibility patch, data layout validation, touch normalization and ARM64/Vulkan launcher checks are included. The integration scripts have been committed; the upstream source checkout, overlay application, Android compilation and gameplay verification have not been performed here. Full Dead Air-specific xrGame integration and original shader conversion are still pending. No playable APK is claimed.
+A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. A separate runtime launcher, loose-data space checks, Vulkan normalization safeguards and A-Life registration/data audit tools are included. An initial A-Life invalid-spawn compatibility patch, data layout validation, touch normalization and ARM64/Vulkan launcher checks are included. The integration scripts have been committed; the first native build is being prepared for validation. Android compilation and gameplay results must be verified separately. Full Dead Air-specific xrGame integration and original shader conversion are still pending. No playable APK is claimed.
 
 ## Development
 
-See [compatibility notes](docs/COMPATIBILITY.md), [runtime overlay](docs/RUNTIME.md), [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [validation checklist](docs/VALIDATION.md), [compatibility notes](docs/COMPATIBILITY.md), [runtime overlay](docs/RUNTIME.md), [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Attribution
 
