@@ -34,7 +34,8 @@ try {
     if ($Runtime) {
         $out = Join-Path $root 'build'
         New-Item -ItemType Directory -Force $out | Out-Null
-        $named = Join-Path $out 'DeadAir-Android-0.3.0-runtime-debug.apk'
+        $version = (Get-Content (Join-Path $root 'VERSION') -Raw).Trim()
+        $named = Join-Path $out "DeadAir-Android-$version-runtime-debug.apk"
         Copy-Item $apk $named -Force
         Write-Output "Experimental runtime APK (not gameplay-validated): $named"
     } else { Write-Output "Upstream platform validation APK only: $apk" }
