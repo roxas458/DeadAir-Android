@@ -13,6 +13,7 @@ SHADER = HOST.parent / "shaders/world.frag"
 LAUNCHER = Path("android/app/src/main/java/org/openxray/android/DeadAirLauncherActivity.java")
 ALIFE = Path("src/xrGame/alife_simulator_script.cpp")
 SDL_ACTIVITY = LAUNCHER.with_name("OpenXRayActivity.java")
+LUAJIT_CMAKE = Path("Externals/LuaJIT-proj/CMakeLists.txt")
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -118,6 +119,25 @@ def patch_touch(text):
         private static void forwardTouch(""")
 
 
+def patch_luajit_cmake(text):
+    # Pass semicolon-separated host flags as single CMake cache arguments.
+    for flag in ("HOST_ACFLAGS", "HOST_ALDFLAGS"):
+        old = '-D' + flag + '="${' + flag + '}"'
+        new = '"-D' + flag + '=${' + flag + '}"'
+        if text.count(old) != 2:
+            raise ValueError("Unexpected LuaJIT host flags: " + flag)
+        text = text.replace(old, new)
+    for tool in ("MINILUA", "BUILDVM"):
+        old = 'COMMAND "${OPENXRAY_HOST_CMAKE_COMMAND}" --build ${' + tool + '_BINARY_DIR} --config Release --verbose'
+        if text.count(old) != 1:
+            raise ValueError("Unexpected LuaJIT host build command")
+        if tool == "MINILUA":
+            text = text.replace(old, old + '\n        DEPENDS "${LUAJIT_DIR}/host/minilua.c" "${CMAKE_CURRENT_SOURCE_DIR}/HostBuildTools/minilua/CMakeLists.txt"\n        VERBATIM', 1)
+    return replace_once(text,
+        '            "${CMAKE_CURRENT_SOURCE_DIR}/HostBuildTools/buildvm/CMakeLists.txt"\n    )',
+        '            "${CMAKE_CURRENT_SOURCE_DIR}/HostBuildTools/buildvm/CMakeLists.txt"\n        VERBATIM\n    )')
+
+
 def original(path, revision):
     return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8").replace("\r\n", "\n")
 
@@ -128,7 +148,7 @@ def main():
     if head != rev:
         raise RuntimeError("Unexpected upstream HEAD")
     modifications = [(HOST, patch_host), (GRADLE, patch_gradle), (MANIFEST, patch_manifest),
-                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife), (SDL_ACTIVITY, patch_touch)]
+                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife), (SDL_ACTIVITY, patch_touch), (LUAJIT_CMAKE, patch_luajit_cmake)]
     writes = []
     for path, patch in modifications:
         base = original(path, rev)
