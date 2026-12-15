@@ -17,15 +17,12 @@ if ($Runtime) {
     throw 'Runtime overlay is present; specify -Runtime or use a clean platform checkout.'
 }
 & python (Join-Path $root 'tools/reconcile_gamespy.py')
-if ($LASTEXITCODE -ne 0) { throw 'GameSpy compatibility reconciliation failed.' }
+if ($LASTEXITCODE -ne 0) { throw 'Android dependency patch verification failed.' }
 Push-Location $engine
 try {
     if ($Bootstrap) {
         & './misc/android/bootstrap-sdk.ps1' -AcceptLicenses
         if (!$?) { throw 'SDK bootstrap failed.' }
-    } else {
-        & './misc/android/apply-submodule-patches.ps1'
-        if (!$?) { throw 'Submodule patches failed.' }
     }
     $sdk = Join-Path (Split-Path -Parent $engine) '.toolchains/android-sdk'
     if (Test-Path $sdk) {
