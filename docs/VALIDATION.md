@@ -1,4 +1,4 @@
-# 0.6.1 experimental build validation
+# 0.6.2 experimental build validation
 
 The target is the actual pinned X-Ray Android native graph, not the standalone diagnostic app. The local overlay is applied before compiling xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan shaders.
 
@@ -24,11 +24,26 @@ The target is the actual pinned X-Ray Android native graph, not the standalone d
 - Use CoP filesystem aliases for the fallback configuration.
 - Record native engine return code and launcher startup exceptions.
 - Capture device model, Android version and native/Java crash buffers without clearing logs.
-- New build and device validation pending. The recorded 0.6.0 digest above does not apply to 0.6.1.
+- The 0.6.1 build result is recorded below. Device validation remains pending.
+
+## 0.6.1 successful CI build
+
+- [Run 49624782232](https://github.com/roxas458/DeadAir-Android/actions/runs/49624782232): 18 tests passed; Gradle completed in 22m 45s.
+- APK: `DeadAir-Android-0.6.1-runtime-debug.apk` (121,051,693 bytes).
+- SHA-256: `1b9764478863e205eebc8eb79fcceb876f71d56306888e5c4630095b166b626a`.
+- Packaging passed; only diagnostics were uploaded. No device test results are recorded.
+
+## 0.6.2 compatibility gates
+
+- Reject an incomplete archive mirror or an unreadable selected fsgame.ltx instead of silently using incomplete data.
+- Parse the bootstrap script through LuaJIT without executing it; parser status is diagnostic only.
+- Guard failed parented-item creation before dereferencing the result, based on the pinned Dead Air x64 reference.
+- Guard invalid detail shader derivatives and release touch pressure on pointer-up.
+- New build, real menu, gameplay, Vulkan and Lua/A-Life behavior remain unverified.
 
 ## Device acceptance (requires a physical Vulkan-capable ARM64 device and original game data)
 
-1. Build locally using [BUILD.md](BUILD.md), or obtain an authorized experimental APK. Install with `adb install -r build/DeadAir-Android-0.6.1-runtime-debug.apk`.
+1. Build locally using [BUILD.md](BUILD.md), or obtain an authorized experimental APK. Install with `adb install -r build/DeadAir-Android-0.6.2-runtime-debug.apk`.
 2. Extract a legally obtained Dead Air 0.98b installation to a user-accessible folder. Select its root containing `fsgame.ltx` and original resource directories (not the bin folder or the gamedata folder alone). Keep the original data unchanged. Ensure enough free private storage for loose resource staging.
 3. Launch Dead Air Android. Record the device model, Android version, Vulkan availability and whether folder permission survives reopening the launcher.
 4. Launch the runtime and record whether it starts, whether the original main menu renders, and any error text. Only if the menu works, attempt a new game, movement, audio, pause/resume and clean exit.

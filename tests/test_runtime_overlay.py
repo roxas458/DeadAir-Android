@@ -41,10 +41,11 @@ class OverlayTests(unittest.TestCase):
     def test_shader_contract(self):
         sun = """normalize(vec3(constants.ambientAndSunDirectionX.a,
             constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a))"""
-        source = "void main() { normalize(vertexNormal); " + sun + "; " + sun + "; }"
+        source = "void main() { normalize(vertexNormal); " + sun + "; " + sun + "; float detailWeight = 1.0 - smoothstep(0.08, 0.35, footprint); }"
         result = runtime.patch_shader(source)
         self.assertIn("daSafeNormal(vertexNormal", result)
         self.assertEqual(result.count("daSafeNormal(vec3(constants"), 2)
+        self.assertIn("footprint >= 0.0 && footprint < 1e6", result)
         with self.assertRaises(ValueError):
             runtime.patch_shader("void main() {}")
     def test_alife_invalid_spawn(self):
@@ -54,12 +55,40 @@ class OverlayTests(unittest.TestCase):
     THROW(spawn);
 
     CSE_ALifeDynamicObject* object;"""
+        source += "\n    CSE_Abstract* item = self->spawn_item(section, position, level_vertex_id, game_vertex_id, id_parent, false);\n    item->Spawn_Write(packet, FALSE);"
         result = runtime.patch_alife(source)
         self.assertIn("vertex == nullptr", result)
         self.assertIn("spawn == nullptr", result)
-        self.assertEqual(result.count("return nullptr;"), 2)
+        self.assertEqual(result.count("return nullptr;"), 3)
+        self.assertLess(result.index("if (!item)"), result.index("item->Spawn_Write"))
         with self.assertRaises(ValueError):
             runtime.patch_alife("unexpected source")
+    def test_game_preflight(self):
+        source = """    archiveMirror.Initialize(fixtureRoot, layout);
+    if (!bestFsgame.empty() && ReadSafFileText(layout.fsgameRelativePath, layout.fsgameContent))
+    const bool valueMatches = result == 0
+        const size_t size = reader->length();
+        FS.r_close(reader);
+        if (size == 0 && resource.required)
+Game execution resource preflight passed (%zu required files)"""
+        result = runtime.patch_game_preflight(source)
+        self.assertIn("archiveMirror.size() != layout.archives.size()", result)
+        self.assertIn("return 24;", result)
+        self.assertIn("selected fsgame.ltx is unreadable", result)
+        self.assertIn("luaL_loadbuffer", result)
+        self.assertNotIn("lua_pcall", result)
+        self.assertIn("lua_close(state)", result)
+        with self.assertRaises(ValueError):
+            runtime.patch_game_preflight("unexpected source")
+    def test_touch_release(self):
+        source = """        private static void forwardTouch(
+            float pressure = Math.min(1.0f, event.getPressure(index));
+            SDLActivity.onNativeTouch(deviceId, event.getPointerId(index), action,
+                event.getX(index) / width, event.getY(index) / height, pressure);"""
+        result = runtime.patch_touch(source)
+        self.assertIn("index >= event.getPointerCount()", result)
+        self.assertIn("released ? 0.0f", result)
+        self.assertIn("MotionEvent.ACTION_POINTER_UP", result)
     def test_luajit_host_flags(self):
         flag_args = '-DHOST_ACFLAGS="${HOST_ACFLAGS}"\n-DHOST_ALDFLAGS="${HOST_ALDFLAGS}"'
         source = (flag_args + '\nCOMMAND "${OPENXRAY_HOST_CMAKE_COMMAND}" --build ${MINILUA_BINARY_DIR} --config Release --verbose\n'

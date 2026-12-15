@@ -65,7 +65,7 @@ jobs:
         if: success() && github.event_name == 'workflow_dispatch' && inputs.upload_apk
         uses: actions/upload-artifact@v4
         with:
-          name: DeadAir-Android-0.6.1-ARM64
-          path: build/DeadAir-Android-0.6.1-runtime-debug.apk
+          name: DeadAir-Android-0.6.2-ARM64
+          path: build/DeadAir-Android-0.6.2-runtime-debug.apk
           if-no-files-found: error
           retention-days: 7

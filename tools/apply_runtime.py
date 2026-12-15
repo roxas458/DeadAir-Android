@@ -53,7 +53,57 @@ def patch_host(text):
     text = replace_once(text, '? SynthesizeFsgame(GameFlavor::ShadowOfChernobyl) : layout.fsgameContent;',
         '? SynthesizeFsgame(GameFlavor::CallOfPripyat) : layout.fsgameContent;')
     text = patch_retail_start(text)
-    return text
+    return patch_game_preflight(text)
+
+def patch_game_preflight(text):
+    text = replace_once(text,
+        '    archiveMirror.Initialize(fixtureRoot, layout);',
+        '''    archiveMirror.Initialize(fixtureRoot, layout);
+    if (archiveMirror.size() != layout.archives.size())
+    {
+        __android_log_print(ANDROID_LOG_ERROR, LogTag,
+            "Dead Air archive mounting incomplete: %zu of %zu; check storage permissions and archive integrity",
+            archiveMirror.size(), layout.archives.size());
+        SDL_Quit();
+        return 24;
+    }''')
+    text = replace_once(text,
+        '    if (!bestFsgame.empty() && ReadSafFileText(layout.fsgameRelativePath, layout.fsgameContent))',
+        '''    if (!bestFsgame.empty() && !ReadSafFileText(layout.fsgameRelativePath, layout.fsgameContent))
+    {
+        __android_log_write(ANDROID_LOG_ERROR, LogTag, "Dead Air: selected fsgame.ltx is unreadable");
+        return false;
+    }
+    if (!bestFsgame.empty())''')
+    text = replace_once(text, '    const bool valueMatches = result == 0',
+        '''    if (result != 0)
+        __android_log_print(ANDROID_LOG_ERROR, LogTag, "LuaJIT smoke test error code: %d", result);
+    const bool valueMatches = result == 0''')
+    # Parse the retail bootstrap through LuaJIT, but never execute it outside
+    # the real engine state. A parser mismatch is diagnostic, not a hard gate:
+    # some installations depend on custom script loaders.
+    text = replace_once(text, '        const size_t size = reader->length();\n        FS.r_close(reader);\n        if (size == 0 && resource.required)',
+        '''        const size_t size = reader->length();
+        if (size > 0 && std::strcmp(resource.purpose, "Lua bootstrap") == 0)
+        {
+            lua_State* state = luaL_newstate();
+            if (state)
+            {
+                const int status = luaL_loadbuffer(state,
+                    static_cast<const char*>(static_cast<const void*>(reader->pointer())),
+                    size, "@_g.script");
+                __android_log_print(status == 0 ? ANDROID_LOG_INFO : ANDROID_LOG_WARN,
+                    LogTag, "Dead Air Lua bootstrap parse status: %d (not executed)", status);
+                lua_close(state);
+            }
+            else
+                __android_log_write(ANDROID_LOG_WARN, LogTag, "Lua bootstrap parser state allocation failed");
+        }
+        FS.r_close(reader);
+        if (size == 0 && resource.required)''')
+    return replace_once(text, 'Game execution resource preflight passed (%zu required files)',
+        'Game execution resource preflight passed (%zu resource checks, including optional)')
+
 
 def patch_retail_start(text):
     text = replace_once(text, '    if (archiveMirror.size() == 1)\n    {\n        __android_log_write(ANDROID_LOG_WARN, LogTag,\n            "Only one archive found; treating it as an incomplete installation");\n    }', '''    if (!hasArchives)
@@ -70,8 +120,8 @@ def patch_retail_start(text):
 
 def patch_gradle(text):
     text = replace_once(text, "applicationId 'org.openxray.android'", "applicationId 'org.deadair.android.runtime'")
-    text = replace_once(text, "versionCode 8", "versionCode 12")
-    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.6.1-dev'")
+    text = replace_once(text, "versionCode 8", "versionCode 13")
+    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.6.2-dev'")
 
 def patch_manifest(text):
     return replace_once(text, 'android:name=".LauncherActivity"', 'android:name=".DeadAirLauncherActivity"')
@@ -93,8 +143,16 @@ void main()""")
             constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a))"""
     if text.count(old) != 2:
         raise ValueError("Unexpected upstream sun-direction shader")
-    return text.replace(old, """daSafeNormal(vec3(constants.ambientAndSunDirectionX.a,
-            constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a), vec3(0.0, -1.0, 0.0))""")
+    return patch_shader_detail(text.replace(old, """daSafeNormal(vec3(constants.ambientAndSunDirectionX.a,
+            constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a), vec3(0.0, -1.0, 0.0))"""))
+
+ 
+def patch_shader_detail(text):
+    return replace_once(text,
+        "float detailWeight = 1.0 - smoothstep(0.08, 0.35, footprint);",
+        """// Suppress detail contribution on non-finite UV derivatives.
+        float detailWeight = (footprint >= 0.0 && footprint < 1e6)
+            ? 1.0 - smoothstep(0.08, 0.35, footprint) : 0.0;""")
 
 
 def patch_alife(text):
@@ -119,14 +177,30 @@ def patch_alife(text):
         return nullptr;
     }
     CSE_ALifeDynamicObject* object = nullptr;"""
-    return replace_once(text, old, new)
+    text = replace_once(text, old, new)
+    return patch_alife_parent_item(text)
+
+
+def patch_alife_parent_item(text):
+    # Match the null guard in the pinned Dead Air x64 compatibility reference.
+    return replace_once(text,
+        '    CSE_Abstract* item = self->spawn_item(section, position, level_vertex_id, game_vertex_id, id_parent, false);\n    item->Spawn_Write(packet, FALSE);',
+        '''    CSE_Abstract* item = self->spawn_item(section, position, level_vertex_id, game_vertex_id, id_parent, false);
+    if (!item)
+    {
+        Msg("! Dead Air compatibility: unable to create parented item");
+        return nullptr;
+    }
+    item->Spawn_Write(packet, FALSE);''')
 
 
 def patch_touch(text):
     old = """            float pressure = Math.min(1.0f, event.getPressure(index));
             SDLActivity.onNativeTouch(deviceId, event.getPointerId(index), action,
                 event.getX(index) / width, event.getY(index) / height, pressure);"""
-    new = """            float pressure = unit(event.getPressure(index));
+    new = """            if (index < 0 || index >= event.getPointerCount()) return;
+            boolean released = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP;
+            float pressure = released ? 0.0f : unit(event.getPressure(index));
             SDLActivity.onNativeTouch(deviceId, event.getPointerId(index), action,
                 unit(event.getX(index) / width), unit(event.getY(index) / height), pressure);"""
     text = replace_once(text, old, new)
