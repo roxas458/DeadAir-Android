@@ -12,8 +12,8 @@ Manual workflow (from repo root, after reviewing upstream terms):
 ```powershell
 python tools/prepare_engine.py --accept-upstream-terms
 python tools/compare_engine.py
-python tools/apply_runtime.py
-powershell -File tools/build_platform.ps1 -Bootstrap
+python -m unittest discover -s tests -p "test_*.py"
+powershell -File tools/build_platform.ps1 -Runtime -Bootstrap
 ```
 
 The resulting APK, if compilation succeeds, is an experimental patched upstream runtime. No automatic build or release is configured. Do not distribute until licenses, including dependency obligations, are reviewed.
