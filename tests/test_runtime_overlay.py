@@ -41,6 +41,22 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(result.count("return nullptr;"), 2)
         with self.assertRaises(ValueError):
             runtime.patch_alife("unexpected source")
+    def test_luajit_host_flags(self):
+        flag_args = '-DHOST_ACFLAGS="${HOST_ACFLAGS}"\n-DHOST_ALDFLAGS="${HOST_ALDFLAGS}"'
+        source = (flag_args + '\nCOMMAND "${OPENXRAY_HOST_CMAKE_COMMAND}" --build ${MINILUA_BINARY_DIR} --config Release --verbose\n'
+                  + flag_args + '\nCOMMAND "${OPENXRAY_HOST_CMAKE_COMMAND}" --build ${BUILDVM_BINARY_DIR} --config Release --verbose\n'
+                  + '            "${CMAKE_CURRENT_SOURCE_DIR}/HostBuildTools/buildvm/CMakeLists.txt"\n    )')
+        result = runtime.patch_luajit_cmake(source)
+        self.assertEqual(result.count('"-DHOST_ACFLAGS=${HOST_ACFLAGS}"'), 2)
+        self.assertEqual(result.count("VERBATIM"), 2)
+        self.assertIn("HostBuildTools/minilua/CMakeLists.txt", result)
+        with self.assertRaises(ValueError):
+            runtime.patch_luajit_cmake("unexpected source")
+    def test_buildvm_overlay_exists(self):
+        cmake = (runtime.ROOT / "overlays/luajit-buildvm/CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertIn("add_executable(buildvm", cmake)
+        for file in ("buildvm.c", "buildvm_asm.c", "buildvm_fold.c", "buildvm_lib.c", "buildvm_peobj.c"):
+            self.assertIn("/host/" + file, cmake)
     def test_conflicting_application_id(self):
         with self.assertRaises(ValueError):
             runtime.patch_gradle("applicationId 'other.app'")
