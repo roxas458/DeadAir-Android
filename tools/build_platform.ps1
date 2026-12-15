@@ -16,6 +16,8 @@ if ($Runtime) {
 } elseif (Test-Path (Join-Path $engine 'android/app/src/main/cpp/deadair_loose.hpp')) {
     throw 'Runtime overlay is present; specify -Runtime or use a clean platform checkout.'
 }
+& python (Join-Path $root 'tools/reconcile_gamespy.py')
+if ($LASTEXITCODE -ne 0) { throw 'GameSpy compatibility reconciliation failed.' }
 Push-Location $engine
 try {
     if ($Bootstrap) {
