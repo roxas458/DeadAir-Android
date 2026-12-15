@@ -57,6 +57,26 @@ class OverlayTests(unittest.TestCase):
         self.assertIn("add_executable(buildvm", cmake)
         for file in ("buildvm.c", "buildvm_asm.c", "buildvm_fold.c", "buildvm_lib.c", "buildvm_peobj.c"):
             self.assertIn("/host/" + file, cmake)
+    def test_vulkan_mesh_rotation(self):
+        source = """            renderer.SubmitWorldMesh(levelMesh, draw.firstIndex, draw.indexCount,
+                draw.vertexOffset, &worldViewProjection._11, draw.texture,
+                &Device.mFullTransform._11, model.texture, 0, 0, 0, 1.f, 8u | 16u);
+        dynamicDraws.push_back(draw);
+            draw.worldViewProjection, draw.texture, 0, 0, 0, 1.f,"""
+        result = runtime.patch_render_device(source)
+        self.assertIn("&worldViewProjection._11, rotation, draw.texture", result)
+        self.assertIn("&Device.mFullTransform._11, nullptr, model.texture", result)
+        self.assertIn("std::memcpy(draw.worldRotation, rotation", result)
+        self.assertIn("draw.worldViewProjection, draw.worldRotation, draw.texture", result)
+        with self.assertRaises(ValueError):
+            runtime.patch_render_device("unexpected source")
+    def test_gradle_memory(self):
+        result = runtime.patch_gradle_properties("org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8\norg.gradle.parallel=true")
+        self.assertIn("-Xmx6g", result)
+        self.assertIn("org.gradle.parallel=false", result)
+    def test_warning_filter(self):
+        result = runtime.patch_android_cmake('set(XRAY_USE_LUAJIT ON CACHE BOOL "" FORCE)')
+        self.assertIn("-Wno-inconsistent-missing-override", result)
     def test_conflicting_application_id(self):
         with self.assertRaises(ValueError):
             runtime.patch_gradle("applicationId 'other.app'")
