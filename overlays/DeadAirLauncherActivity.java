@@ -74,7 +74,7 @@ public final class DeadAirLauncherActivity extends Activity {
         TextView title = label("DEAD AIR", 36, 0xffe6e2d4);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         layout.addView(title);
-        layout.addView(label("ANDROID  /  0.5.0 DEV", 13, 0xffb6a36d));
+        layout.addView(label("ANDROID  /  0.6.0 DEV", 13, 0xffb6a36d));
         layout.addView(label("Игровые ресурсы Dead Air 0.98b", 18, 0xffe6e2d4));
         deviceStatus = label("", 13, 0xffb6a36d);
         layout.addView(deviceStatus);
