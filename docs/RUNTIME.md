@@ -17,4 +17,4 @@ python -m unittest discover -s tests -p "test_*.py"
 powershell -File tools/build_platform.ps1 -Runtime -Bootstrap
 ```
 
-The resulting APK, if compilation succeeds, is an experimental patched upstream runtime. No automatic build or release is configured. Do not distribute until licenses, including dependency obligations, are reviewed.
+The resulting APK, if compilation succeeds, is an experimental patched upstream runtime. The experimental GitHub Actions workflow runs manually or on changes to its workflow file on main. The first 0.6.0 native build passed; see [VALIDATION.md](VALIDATION.md). No public APK release is configured. Do not distribute until licenses, including dependency obligations, are reviewed.
