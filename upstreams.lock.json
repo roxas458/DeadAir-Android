@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "id": "android",
+      "url": "https://github.com/rolipayr15/OpenXray16-Android-Port.git",
+      "revision": "f5d6b2b215e44dcbfa9d17fbb73e87fbd1828925",
+      "role": "platform baseline",
+      "recursive": true
+    },
+    {
+      "id": "deadair",
+      "url": "https://github.com/DeadAir-x64/DeadAir-Engine-x64-OpenSource.git",
+      "revision": "7a8af8d8bd27bae0ff262dda27970569b8e9a6f9",
+      "role": "game compatibility reference",
+      "recursive": false
+    },
+    {
+      "id": "refined",
+      "url": "https://github.com/MMadmer/Dead-Air-Refined.git",
+      "revision": "4a3b683471ecab870202ff5149019455f860f42d",
+      "role": "secondary compatibility reference",
+      "recursive": false
+    }
+  ]
+}
