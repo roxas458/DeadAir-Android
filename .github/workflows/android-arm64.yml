@@ -38,7 +38,7 @@ jobs:
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Fetch pinned Android engine (no game assets)
         run: python tools/prepare_engine.py --platform-only --accept-upstream-terms
-      - name: Reconcile GameSpy compatibility patch
+      - name: Verify and apply all pinned Android dependency patches
         run: python tools/reconcile_gamespy.py
       - name: Compile ARM64 native runtime and verify APK
         run: |
