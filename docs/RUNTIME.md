@@ -6,7 +6,7 @@ The overlay targets the CoP engine flavor, corrects root detection when fsgame.l
 
 The package ID is separate from the upstream app and the standalone diagnostics. Starting in 0.4.0 a separate Dead Air launcher is registered; upstream launcher sources remain intact, and credits are included in About and source notices. Source notices remain intact. This is a local integration experiment, not an official Dead Air runtime.
 
-Limitations: requires the standard gamedata layout and compatible fsgame.ltx; large loose trees consume private storage and require additional free space during replacement. Case folding is ASCII-oriented; non-ASCII and custom aliases need testing. Android device lifecycle, original Dead Air gameplay/script ABI, archive compression, shader mapping, and file-level upstream changes are not validated. No original Direct3D shaders are converted by this overlay. The existing upstream Vulkan renderer and SPIR-V build are reused.
+Limitations: requires the standard gamedata layout and compatible fsgame.ltx; large loose trees consume private storage and require additional free space during replacement. Case folding is ASCII-oriented; non-ASCII and custom aliases need testing. Android device lifecycle, original Dead Air gameplay/script ABI, archive compression, shader mapping, and file-level upstream changes are not validated. No original Direct3D shaders are converted by this overlay. 0.5.0 adds a limited A-Life compatibility patch, empty-layout rejection and touch-coordinate normalization; these are not device-validated. The existing upstream Vulkan renderer and SPIR-V build are reused.
 
 Manual workflow (from repo root, after reviewing upstream terms):
 ```powershell
