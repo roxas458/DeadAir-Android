@@ -2,7 +2,7 @@
 
 Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
-**Development milestone: 0.2.0 — Native X-Ray Source Integration & Android Portability (in progress).**
+**Development milestone: 0.3.0 — Native Dead Air Runtime Integration & Vulkan Foundation (experimental, unbuilt).**
 
 ## Goals
 
@@ -12,11 +12,11 @@ Unofficial native Android adaptation of S.T.A.L.K.E.R. Dead Air 0.98b.
 
 ## Current status
 
-Pinned Android X-Ray platform and Dead Air reference revisions are recorded in [upstreams.lock.json](upstreams.lock.json). Local preparation, source comparison and a manual upstream platform build entry point are available. The project includes independent data-layout diagnostics and an Android JNI probe. The Dead Air-specific engine merge has not happened; no playable APK or successful Android build is claimed.
+A reproducible local overlay targets the pinned OpenXRdroid16 Android engine, including its xrCore, xrEngine, xrGame, SDL2, LuaJIT, OpenAL Soft and Vulkan build graph. The overlay adds CoP-mode selection and loose gamedata staging through the upstream SAF bridge. The integration scripts have been committed; the upstream source checkout, overlay application, Android compilation and gameplay verification have not been performed here. Dead Air-specific xrGame changes and original shader conversion are still pending. No playable APK is claimed.
 
 ## Development
 
-See [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [runtime overlay](docs/RUNTIME.md), [build guide](docs/BUILD.md), [upstream audit](docs/UPSTREAM.md), [portability plan](docs/PORTABILITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Attribution
 
