@@ -28,6 +28,19 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(result.count("daSafeNormal(vec3(constants"), 2)
         with self.assertRaises(ValueError):
             runtime.patch_shader("void main() {}")
+    def test_alife_invalid_spawn(self):
+        source = """    THROW2(vertex, "Invalid spawn id!");
+
+    CSE_ALifeDynamicObject* spawn = smart_cast<CSE_ALifeDynamicObject*>(&vertex->data()->object());
+    THROW(spawn);
+
+    CSE_ALifeDynamicObject* object;"""
+        result = runtime.patch_alife(source)
+        self.assertIn("vertex == nullptr", result)
+        self.assertIn("spawn == nullptr", result)
+        self.assertEqual(result.count("return nullptr;"), 2)
+        with self.assertRaises(ValueError):
+            runtime.patch_alife("unexpected source")
     def test_conflicting_application_id(self):
         with self.assertRaises(ValueError):
             runtime.patch_gradle("applicationId 'other.app'")
