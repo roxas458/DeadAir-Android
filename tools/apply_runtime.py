@@ -14,6 +14,9 @@ LAUNCHER = Path("android/app/src/main/java/org/openxray/android/DeadAirLauncherA
 ALIFE = Path("src/xrGame/alife_simulator_script.cpp")
 SDL_ACTIVITY = LAUNCHER.with_name("OpenXRayActivity.java")
 LUAJIT_CMAKE = Path("Externals/LuaJIT-proj/CMakeLists.txt")
+RENDER_DEVICE = HOST.with_name("AndroidVulkanRenderDevice.cpp")
+GRADLE_PROPERTIES = Path("android/gradle.properties")
+ANDROID_CMAKE = HOST.with_name("CMakeLists.txt")
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -138,6 +141,49 @@ def patch_luajit_cmake(text):
         '            "${CMAKE_CURRENT_SOURCE_DIR}/HostBuildTools/buildvm/CMakeLists.txt"\n        VERBATIM\n    )')
 
 
+def patch_render_device(text):
+    # The pinned renderer API requires a model-to-world 3x3 rotation.
+    # Level and dynamic draws use their own transforms; vegetation uses
+    # already world-space vertices and the renderer's identity fallback.
+    text = replace_once(text,
+        "            renderer.SubmitWorldMesh(levelMesh, draw.firstIndex, draw.indexCount,\n                draw.vertexOffset, &worldViewProjection._11, draw.texture,",
+        """            const float rotation[9] = {
+                draw.transform._11, draw.transform._12, draw.transform._13,
+                draw.transform._21, draw.transform._22, draw.transform._23,
+                draw.transform._31, draw.transform._32, draw.transform._33};
+            renderer.SubmitWorldMesh(levelMesh, draw.firstIndex, draw.indexCount,
+                draw.vertexOffset, &worldViewProjection._11, rotation, draw.texture,""")
+    text = replace_once(text,
+        "                &Device.mFullTransform._11, model.texture, 0, 0, 0, 1.f, 8u | 16u);",
+        "                &Device.mFullTransform._11, nullptr, model.texture, 0, 0, 0, 1.f, 8u | 16u);")
+    text = replace_once(text,
+        "        dynamicDraws.push_back(draw);",
+        """        const float rotation[9] = {
+            transform._11, transform._12, transform._13,
+            transform._21, transform._22, transform._23,
+            transform._31, transform._32, transform._33};
+        std::memcpy(draw.worldRotation, rotation, sizeof(draw.worldRotation));
+        dynamicDraws.push_back(draw);""")
+    return replace_once(text,
+        "            draw.worldViewProjection, draw.texture, 0, 0, 0, 1.f,",
+        "            draw.worldViewProjection, draw.worldRotation, draw.texture, 0, 0, 0, 1.f,")
+
+def patch_gradle_properties(text):
+    text = replace_once(text, "org.gradle.jvmargs=-Xmx4g", "org.gradle.jvmargs=-Xmx6g")
+    return replace_once(text, "org.gradle.parallel=true", "org.gradle.parallel=false")
+
+def patch_android_cmake(text):
+    # The failed build emitted >84k copies of the legacy override warning.
+    # Keep every compiler error and other warning category enabled.
+    anchor = "set(XRAY_USE_LUAJIT ON CACHE BOOL \"\" FORCE)"
+    return replace_once(text, anchor,
+        """if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wno-inconsistent-missing-override>)
+endif()
+
+""" + anchor)
+
+
 def original(path, revision):
     return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8").replace("\r\n", "\n")
 
@@ -148,7 +194,9 @@ def main():
     if head != rev:
         raise RuntimeError("Unexpected upstream HEAD")
     modifications = [(HOST, patch_host), (GRADLE, patch_gradle), (MANIFEST, patch_manifest),
-                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife), (SDL_ACTIVITY, patch_touch), (LUAJIT_CMAKE, patch_luajit_cmake)]
+                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife), (SDL_ACTIVITY, patch_touch), (LUAJIT_CMAKE, patch_luajit_cmake),
+                     (RENDER_DEVICE, patch_render_device), (GRADLE_PROPERTIES, patch_gradle_properties),
+                     (ANDROID_CMAKE, patch_android_cmake)]
     writes = []
     for path, patch in modifications:
         base = original(path, rev)
