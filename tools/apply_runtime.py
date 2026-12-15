@@ -11,6 +11,7 @@ MANIFEST = Path("android/app/src/main/AndroidManifest.xml")
 STRINGS = Path("android/app/src/main/res/values/strings.xml")
 SHADER = HOST.parent / "shaders/world.frag"
 LAUNCHER = Path("android/app/src/main/java/org/openxray/android/DeadAirLauncherActivity.java")
+ALIFE = Path("src/xrGame/alife_simulator_script.cpp")
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -20,6 +21,13 @@ def replace_once(text, old, new):
 def patch_host(text):
     text = replace_once(text, '#include <SDL.h>', '#include <SDL.h>\n#include <filesystem>\n#include <fstream>')
     text = replace_once(text, '    if (layout.gameRoot.empty())', '    if (bestFsgame.empty() && layout.gameRoot.empty())')
+    # Do not silently use the fallback host when a real installation is missing.
+    text = replace_once(text, '    const int coreTestResult = xrCoreAndroidSmokeTest();', '''    if (!gameDetected)
+    {
+        __android_log_write(ANDROID_LOG_ERROR, LogTag, "Select a Dead Air installation with fsgame.ltx or archives");
+        return 22;
+    }
+    const int coreTestResult = xrCoreAndroidSmokeTest();''')
     text = replace_once(text, '    layout.flavor = flavor;', '    // This variant targets Dead Air, based on the CoP engine ABI.\n    layout.flavor = GameFlavor::CallOfPripyat;')
     text = replace_once(text, 'bool VerifyOptionalArchiveFixture()', '#include "deadair_loose.hpp"\n\nbool VerifyOptionalArchiveFixture()')
     text = replace_once(text, '    archiveMirror.Initialize(fixtureRoot, layout);', '''    archiveMirror.Initialize(fixtureRoot, layout);
@@ -36,8 +44,8 @@ def patch_host(text):
 
 def patch_gradle(text):
     text = replace_once(text, "applicationId 'org.openxray.android'", "applicationId 'org.deadair.android.runtime'")
-    text = replace_once(text, "versionCode 8", "versionCode 9")
-    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.4.0-dev'")
+    text = replace_once(text, "versionCode 8", "versionCode 10")
+    return replace_once(text, "versionName '0.8.0-alpha.1'", "versionName '0.5.0-dev'")
 
 def patch_manifest(text):
     return replace_once(text, 'android:name=".LauncherActivity"', 'android:name=".DeadAirLauncherActivity"')
@@ -63,6 +71,31 @@ void main()""")
             constants.hemiAndSunDirectionY.a, constants.sunColorAndDirectionZ.a), vec3(0.0, -1.0, 0.0))""")
 
 
+def patch_alife(text):
+    # Compatibility behavior observed in DeadAir Engine x64, pinned in
+    # upstreams.lock.json: invalid spawn requests return Lua nil rather than
+    # throwing. This small adaptation retains the upstream file and notices.
+    old = """    THROW2(vertex, "Invalid spawn id!");
+
+    CSE_ALifeDynamicObject* spawn = smart_cast<CSE_ALifeDynamicObject*>(&vertex->data()->object());
+    THROW(spawn);
+
+    CSE_ALifeDynamicObject* object;"""
+    new = """    if (vertex == nullptr)
+    {
+        Msg("! Dead Air compatibility: unknown A-Life spawn identifier");
+        return nullptr;
+    }
+    CSE_ALifeDynamicObject* spawn = smart_cast<CSE_ALifeDynamicObject*>(&vertex->data()->object());
+    if (spawn == nullptr)
+    {
+        Msg("! Dead Air compatibility: invalid A-Life object type");
+        return nullptr;
+    }
+    CSE_ALifeDynamicObject* object = nullptr;"""
+    return replace_once(text, old, new)
+
+
 def original(path, revision):
     return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8")
 
@@ -73,7 +106,7 @@ def main():
     if head != rev:
         raise RuntimeError("Unexpected upstream HEAD")
     modifications = [(HOST, patch_host), (GRADLE, patch_gradle), (MANIFEST, patch_manifest),
-                     (STRINGS, patch_strings), (SHADER, patch_shader)]
+                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife)]
     writes = []
     for path, patch in modifications:
         base = original(path, rev)
