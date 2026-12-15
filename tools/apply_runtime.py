@@ -12,6 +12,7 @@ STRINGS = Path("android/app/src/main/res/values/strings.xml")
 SHADER = HOST.parent / "shaders/world.frag"
 LAUNCHER = Path("android/app/src/main/java/org/openxray/android/DeadAirLauncherActivity.java")
 ALIFE = Path("src/xrGame/alife_simulator_script.cpp")
+SDL_ACTIVITY = LAUNCHER.with_name("OpenXRayActivity.java")
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -28,7 +29,7 @@ def patch_host(text):
         return 22;
     }
     const int coreTestResult = xrCoreAndroidSmokeTest();''')
-    text = replace_once(text, '    layout.flavor = flavor;', '    // This variant targets Dead Air, based on the CoP engine ABI.\n    layout.flavor = GameFlavor::CallOfPripyat;')
+    text = replace_once(text, '    layout.flavor = flavor;', '    // CoP mode is a compatibility choice, not proof of data validity.\n    layout.flavor = GameFlavor::CallOfPripyat;')
     text = replace_once(text, 'bool VerifyOptionalArchiveFixture()', '#include "deadair_loose.hpp"\n\nbool VerifyOptionalArchiveFixture()')
     text = replace_once(text, '    archiveMirror.Initialize(fixtureRoot, layout);', '''    archiveMirror.Initialize(fixtureRoot, layout);
     size_t looseCount = 0;
@@ -40,6 +41,11 @@ def patch_host(text):
     }
     __android_log_print(ANDROID_LOG_INFO, LogTag, "Dead Air loose files staged: %zu", looseCount);''')
     text = replace_once(text, 'const bool hasArchives = archiveMirror.size() > 1;', 'const bool hasArchives = archiveMirror.size() > 1 || looseCount > 0 ||\n        (archiveMirror.size() == 1 && !layout.fsgameRelativePath.empty());')
+    text = replace_once(text, '    return !layout.archives.empty() || layout.flavor != GameFlavor::Unknown;', '''    return !layout.archives.empty() || !layout.fsgameRelativePath.empty() ||
+        std::any_of(files.begin(), files.end(), [&](const SafDiscoveredFile& file) {
+            const auto relative = LowerName(PathRelativeToRoot(file.path, layout.gameRoot));
+            return relative.rfind("gamedata/", 0) == 0;
+        });''')
     return text
 
 def patch_gradle(text):
@@ -96,6 +102,22 @@ def patch_alife(text):
     return replace_once(text, old, new)
 
 
+def patch_touch(text):
+    old = """            float pressure = Math.min(1.0f, event.getPressure(index));
+            SDLActivity.onNativeTouch(deviceId, event.getPointerId(index), action,
+                event.getX(index) / width, event.getY(index) / height, pressure);"""
+    new = """            float pressure = unit(event.getPressure(index));
+            SDLActivity.onNativeTouch(deviceId, event.getPointerId(index), action,
+                unit(event.getX(index) / width), unit(event.getY(index) / height), pressure);"""
+    text = replace_once(text, old, new)
+    return replace_once(text, "        private static void forwardTouch(", """        private static float unit(float value) {
+            if (Float.isNaN(value)) return 0.0f;
+            return Math.max(0.0f, Math.min(1.0f, value));
+        }
+
+        private static void forwardTouch(""")
+
+
 def original(path, revision):
     return subprocess.check_output(["git", "-C", str(ENGINE), "show", f"{revision}:{path.as_posix()}"]).decode("utf-8")
 
@@ -106,7 +128,7 @@ def main():
     if head != rev:
         raise RuntimeError("Unexpected upstream HEAD")
     modifications = [(HOST, patch_host), (GRADLE, patch_gradle), (MANIFEST, patch_manifest),
-                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife)]
+                     (STRINGS, patch_strings), (SHADER, patch_shader), (ALIFE, patch_alife), (SDL_ACTIVITY, patch_touch)]
     writes = []
     for path, patch in modifications:
         base = original(path, rev)
