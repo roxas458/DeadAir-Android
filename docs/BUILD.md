@@ -1,16 +1,17 @@
 # Build guide
 
-## Real upstream Android engine baseline (Windows)
+## Experimental runtime (Windows)
 
 Review applicable upstream terms before acquiring source. From the repository root:
 
 ```powershell
 python tools/prepare_engine.py --accept-upstream-terms
 python tools/compare_engine.py
-powershell -File tools/build_platform.ps1 -Bootstrap
+python -m unittest discover -s tests -p "test_*.py"
+powershell -File tools/build_platform.ps1 -Runtime -Bootstrap
 ```
 
-Preparation fetches three locked sources into ignored .upstream-work/ and recursively initializes the Android baseline submodules. Comparison produces a local JSON report. The optional explicit build bootstraps the upstream SDK and applies its own compatibility patches before Gradle. Upstream contract: JDK 17, Gradle 8.13, SDK 36, NDK r29, CMake 4.1.2. Output is the upstream platform validation APK, not Dead Air; no game-specific patches have been applied.
+Preparation fetches three locked sources into ignored .upstream-work/ and recursively initializes the Android baseline submodules. Comparison produces a local JSON report. The optional explicit build applies the local runtime overlay, bootstraps the upstream SDK and applies its compatibility patches before Gradle. Upstream contract: JDK 17, Gradle 8.13, SDK 36, NDK r29, CMake 4.1.2. Expected runtime output: build/DeadAir-Android-0.3.0-runtime-debug.apk. It is not a validated Dead Air game build. Use a clean checkout for baseline-only builds without -Runtime.
 
 ## Independent diagnostic app
 
@@ -29,7 +30,5 @@ cmake -S . -B build/host
 cmake --build build/host
 ctest --test-dir build/host -C Debug --output-on-failure
 ```
-
-Use a new fixture path or remove the previous generated test-data directory before repeating the test.
 
 No automatic build workflow is enabled.
