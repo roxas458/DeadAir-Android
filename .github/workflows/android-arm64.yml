@@ -47,6 +47,9 @@ jobs:
           New-Item -ItemType Directory -Force build | Out-Null
           & ./tools/build_platform.ps1 -Runtime -Bootstrap 2>&1 | Tee-Object -FilePath build/android-build.log
           if (!$? -or $LASTEXITCODE -ne 0) { throw "Native build failed" }
+      - name: Extract concise build diagnostics
+        if: always()
+        run: python tools/summarize_build.py build/android-build.log build/build-errors.txt
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -54,6 +57,7 @@ jobs:
           name: Android-ARM64-diagnostics
           path: |
             build/android-build.log
+            build/build-errors.txt
             build/apk-validation.json
           if-no-files-found: warn
           retention-days: 7
